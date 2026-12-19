@@ -28,7 +28,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = randi(0
 
 // ---------- save ----------
 const SAVE_KEY = 'xiaoxiao-tezhongbing-v1';
-const save = { stars: 0 };
+const save = { stars: 0, best: {}, music: true };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 function addStars(n) { save.stars += n; persist(); }
@@ -146,6 +146,11 @@ function text(s, x, y, size, color = '#fff', align = 'center', stroke = '#2b1d14
   if (stroke) { ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
+function emoji(ch, x, y, size) {
+  ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+  ctx.fillText(ch, x, y);
+}
 function starShape(x, y, r, fill = '#ffd23f', stroke = '#b8860b') {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
@@ -216,7 +221,7 @@ function drawHome() {
   ctx.fillStyle = '#2b1d14'; ctx.fillRect(cx - 5, cy + 8, 10, 14);
 }
 function drawStarCount() {
-  const x = W - 150, y = 18;
+  const x = W - 150, y = 8;
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(x, y, 132, 60, 30); ctx.fill();
   starShape(x + 32, y + 30, 22);
   text(String(save.stars), x + 90, y + 32, 32);
@@ -226,6 +231,8 @@ function drawStarCount() {
 let result = null;
 function showResult(title, stars, retrySceneName) {
   result = { title, stars, retry: retrySceneName, t: 0, shown: 0 };
+  save.best = save.best || {};
+  save.best[retrySceneName] = Math.max(save.best[retrySceneName] || 0, stars);
   addStars(stars);
   sfx.win();
   say(title + ' 你得到了' + NUM_ZH[stars] + '颗星星！');
@@ -286,14 +293,23 @@ scenes.title = {
 
 // ================= CAMP =================
 const BUILD_W = 180, BUILD_H = 120;
+const BOARD = { x: 640, y: 236, w: 96, h: 74 };
+const MUSIC_BTN = { x: 18, y: 448, w: 74, h: 74 };
+function drawMusicBtn() {
+  const b = MUSIC_BTN;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(b.x, b.y + 5, b.w, b.h, 16); ctx.fill();
+  ctx.fillStyle = save.music ? '#f7e6b5' : '#bbb'; rr(b.x, b.y, b.w, b.h, 16); ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#2b1d14'; ctx.stroke();
+  emoji(save.music ? '🎵' : '🔇', b.x + b.w / 2, b.y + b.h / 2 + 2, 38);
+}
 scenes.camp = {
   buildings: [
-    { name: '跑步训练', icon: '🏃', x: 50, y: 70, scene: 'run', roof: '#b5462f' },
-    { name: '跳高训练', icon: '🤸', x: 390, y: 70, scene: 'jump', roof: '#c76b2a' },
-    { name: '射击靶场', icon: '🎯', x: 730, y: 70, scene: 'shoot', roof: '#8a3b2a' },
-    { name: '食堂', icon: '🍚', x: 50, y: 350, locked: true, roof: '#4a7aa8' },
-    { name: '娱乐室', icon: '⚽', x: 390, y: 350, locked: true, roof: '#7a5aa8' },
-    { name: '作战任务', icon: '🚁', x: 730, y: 350, locked: true, roof: '#4f6b3a' },
+    { name: '跑步训练', icon: '🏃', x: 50, y: 100, scene: 'run', roof: '#b5462f' },
+    { name: '跳高训练', icon: '🤸', x: 390, y: 100, scene: 'jump', roof: '#c76b2a' },
+    { name: '射击靶场', icon: '🎯', x: 730, y: 100, scene: 'shoot', roof: '#8a3b2a' },
+    { name: '食堂', icon: '🍚', x: 50, y: 370, scene: 'canteen', roof: '#4a7aa8' },
+    { name: '娱乐室', icon: '⚽', x: 390, y: 370, scene: 'fun', roof: '#7a5aa8' },
+    { name: '作战任务', icon: '🚁', x: 730, y: 370, scene: 'mission', roof: '#4f6b3a' },
   ],
   bg: null, greeted: false, t: 0,
   player: { x: 470, y: 300, tx: 470, ty: 300, face: 1, walk: 0, target: null },
@@ -399,7 +415,7 @@ scenes.camp = {
   },
   draw() {
     ctx.drawImage(this.bg, 0, 0, W, H);
-    [[20, 230], [940, 230], [20, 520], [940, 520], [270, 210], [690, 210], [270, 520], [690, 520]].forEach(([x, y]) => this.drawTree(x, y));
+    [[20, 230], [940, 230], [20, 535], [940, 535], [300, 215], [690, 215], [300, 535], [690, 535]].forEach(([x, y]) => this.drawTree(x, y));
     this.buildings.forEach(b => this.drawBuilding(b));
     // flagpole in the middle
     ctx.fillStyle = '#9a9a9a'; ctx.fillRect(555, 170, 6, 140);
@@ -419,10 +435,22 @@ scenes.camp = {
     ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(p.x - 12, p.y - 92 + bob); ctx.lineTo(p.x + 12, p.y - 92 + bob); ctx.lineTo(p.x, p.y - 78 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
     drawStarCount();
+    this.drawBoard();
+    drawMusicBtn();
+  },
+  drawBoard() {
+    const b = BOARD;
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(b.x + 10, b.y + 40, 8, 34); ctx.fillRect(b.x + b.w - 18, b.y + 40, 8, 34);
+    ctx.fillStyle = '#e8322b'; rr(b.x, b.y, b.w, 48, 8); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#2b1d14'; ctx.stroke();
+    starShape(b.x + 18, b.y + 24, 11, '#ffd23f', null);
+    text('光荣榜', b.x + b.w / 2 + 10, b.y + 25, 18, '#ffd23f', 'center', null);
   },
   tap(x, y) {
     sfx.tap();
     const p = this.player;
+    if (inside(MUSIC_BTN, x, y)) { toggleMusic(); return; }
+    if (inside(BOARD, x, y)) { p.tx = BOARD.x + BOARD.w / 2; p.ty = BOARD.y + 90; p.target = { name: '光荣榜', scene: 'medals' }; say('光荣榜'); return; }
     for (const b of this.buildings) {
       if (x >= b.x && x <= b.x + BUILD_W && y >= b.y - 24 && y <= b.y + BUILD_H) {
         const d = this.door(b); p.tx = d.x; p.ty = d.y; p.target = b;
@@ -799,6 +827,7 @@ function frame(now) {
 
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#1e2a16'; ctx.fillRect(0, 0, W, H);
   scene.draw();
   parts.forEach(p => {
     ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
