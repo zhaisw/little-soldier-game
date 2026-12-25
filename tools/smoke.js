@@ -98,6 +98,8 @@ async function variety(scene) {
     got.push(await page.evaluate(s => String(scenes[s].sig()), scene));
   }
   ok(new Set(got).size > 1, `${scene}：进入 5 次有 ${new Set(got).size} 种内容`);
+  await page.act({ x: 55, y: 53 });
+  ok(await page.until(() => DEBUG.state().scene === 'map'), scene + '：主页按钮能回地图');
   await page.close2();
 }
 async function one(scene) {
@@ -135,6 +137,15 @@ async function tour() {
     }
     await tap(55, 53); ok(await settled('worlds'), '左上角回世界选择');
   }
+  // 全屏按钮；世界选择页和地图上的齿轮
+  const full = () => page.evaluate(() => !!document.fullscreenElement);
+  await tap(902, 482); await sleep(500);
+  ok(await full() && (await page.state()).scene === 'worlds', '点全屏按钮进入全屏，仍在原页面');
+  await tap(902, 482); await sleep(500); ok(!await full(), '再点一次退出全屏');
+  await page.evaluate(() => go('map', { zone: 'field' })); await settled('map');
+  await tap(918, 38); await sleep(300);
+  ok((await page.state()).scene === 'map', '短按齿轮没有反应');
+  await page.act({ x: 918, y: 38, hold: 4 }); ok(await settled('parent'), '长按齿轮进入家长设置');
   ok(!page.errors.length, '控制台无报错' + [...new Set(page.errors)].map(e => '\n      ' + e).join(''));
   await page.close2();
 }

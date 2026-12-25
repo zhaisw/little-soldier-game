@@ -207,9 +207,11 @@ defScene('mission', {
       return;
     }
     const pick = (key, table) => (table[opts[key]] !== undefined ? opts[key] : pickFresh('mission.' + key, Object.keys(table)));
+    // 渗透和地形各只有两种，分开抽会同步交替，永远只出两条路线；所以四种组合一起抽
+    const [infil, terrain] = pickFresh('mission.route', Object.keys(INFIL).flatMap(a => Object.keys(TERRAIN).map(b => a + ' ' + b))).split(' ');
     this.m = {
       target: pick('target', TARGETS), weather: pick('weather', WEATHERS), time: pick('time', TIMES),
-      infil: pick('infil', INFIL), terrain: pick('terrain', TERRAIN), search: pick('search', SEARCHES),
+      infil: INFIL[opts.infil] ? opts.infil : infil, terrain: TERRAIN[opts.terrain] ? opts.terrain : terrain, search: pick('search', SEARCHES),
       foes: shuffle(['hide', 'run', 'car']).slice(0, 2), mistakes: 0,
     };
     const stages = [this.m.infil, this.m.terrain, 'search', 'evac'];

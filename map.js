@@ -1,6 +1,38 @@
 'use strict';
 // 标题、世界选择、区地图。内容来自 defWorld 和 defActivity，加世界或活动不用改这里。
 (() => {
+// ================= 全屏按钮（标题、世界选择、地图的右下角）=================
+// 浏览器做不到，或已经从桌面图标全屏打开时，不显示
+const FULL_BTN = { x: W - 102, y: 438, w: 88, h: 88 };
+const root = document.documentElement;
+const reqFull = root.requestFullscreen || root.webkitRequestFullscreen;
+const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const installed = navigator.standalone === true || ['standalone', 'fullscreen'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+const canFull = !!(reqFull && exitFull && !installed && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+defIcon('ui.full', [
+  'WWWWW....WWWWW', 'WWWWW....WWWWW', 'WW..........WW', 'WW..........WW', 'WW..........WW', '..............', '..............',
+  '..............', '..............', 'WW..........WW', 'WW..........WW', 'WW..........WW', 'WWWWW....WWWWW', 'WWWWW....WWWWW',
+]);
+defIcon('ui.unfull', [
+  '...WW....WW...', '...WW....WW...', '...WW....WW...', 'WWWWW....WWWWW', 'WWWWW....WWWWW', '..............', '..............',
+  '..............', '..............', 'WWWWW....WWWWW', 'WWWWW....WWWWW', '...WW....WW...', '...WW....WW...', '...WW....WW...',
+]);
+const onFullBtn = (x, y) => canFull && inside(FULL_BTN, x, y);
+function drawFullBtn() {
+  if (!canFull) return;
+  panel(FULL_BTN, '#f7e6b5');
+  icon(fullNow() ? 'ui.unfull' : 'ui.full', FULL_BTN.x + 44, FULL_BTN.y + 44, 54);
+}
+// 浏览器只在 click 里允许全屏，场景的 tap 是按下就触发，所以单独监听
+cv.addEventListener('click', e => {
+  const s = scenes[currentScene()], r = cv.getBoundingClientRect();
+  if (!s || !s.menu || !onFullBtn((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H)) return;
+  sfx.tap();
+  const p = fullNow() ? exitFull.call(document) : reqFull.call(root);
+  if (p && p.catch) p.catch(() => {});
+});
+
 // ================= 标题 =================
 defScene('title', {
   menu: true, t: 0,
@@ -22,8 +54,9 @@ defScene('title', {
     ctx.save(); ctx.translate(W / 2, 485); ctx.scale(p, p);
     button({ x: -140, y: -46, w: 280, h: 92, label: '开始', icon: 'ui.right', color: '#e8322b', size: 42 });
     ctx.restore();
+    drawFullBtn();
   },
-  tap() { audio(); sfx.go(); say(GAME_NAME + '，出发！'); go('worlds'); },
+  tap(x, y) { if (onFullBtn(x, y)) return; audio(); sfx.go(); say(GAME_NAME + '，出发！'); go('worlds'); },
 });
 
 // ================= 世界选择 =================
@@ -62,10 +95,12 @@ defScene('worlds', {
       text(c.world.name, 0, c.h * 0.36, 40, '#ffd23f');
       ctx.restore();
     });
-    drawStarCount();
+    drawTopRight();
     drawMusicBtn();
+    drawFullBtn();
   },
   tap(x, y) {
+    if (onFullBtn(x, y)) return;
     if (inside(MUSIC_BTN, x, y)) { sfx.tap(); music.toggle(); return; }
     const c = this.cards.find(c => inside(c, x, y));
     if (!c) return;
@@ -89,6 +124,13 @@ function panel(b, color) {
 function drawMusicBtn() {
   panel(MUSIC_BTN, save.music ? '#f7e6b5' : '#c9c4b8');
   icon(save.music ? 'ui.note' : 'ui.mute', MUSIC_BTN.x + 44, MUSIC_BTN.y + 44, 58);
+}
+// 右上角：星星数和家长设置齿轮（长按 3 秒进入，逻辑在 medals.js）。
+// 齿轮画得小、点了没反应，孩子不会误进
+const GEAR_BOX = { x: W - 76, y: 0, w: 76, h: 66 };
+function drawTopRight() {
+  drawStarCount(W - 84);
+  icon('ui.gear', W - 42, 38, 50, { alpha: 0.85 });
 }
 // 分上下两排；只有一个时放上排中间。上排多于两个时让开左上角的按钮
 function layout(list) {
@@ -217,8 +259,9 @@ defScene('map', {
     });
     panel(WORLDS_BTN, '#f7e6b5');
     worlds.slice(0, 2).forEach((w, i) => icon(w.icon, WORLDS_BTN.x + 30 + i * 28, WORLDS_BTN.y + 32 + i * 24, 42));
-    drawStarCount();
+    drawTopRight();
     drawMusicBtn();
+    drawFullBtn();
   },
   drawSign(s) {
     const x = s.x, y = SIGN_Y, cx = x + SIGN_W / 2, bob = Math.sin(this.t * 4) * 3 * s.side;
@@ -230,6 +273,7 @@ defScene('map', {
   },
   walk(x, y, then, lit) { const p = this.player; p.tx = x; p.ty = y; p.then = then || null; p.lit = lit || null; },
   tap(x, y) {
+    if (inside(GEAR_BOX, x, y) || onFullBtn(x, y)) return;
     sfx.tap(); this.nag = 0;
     if (inside(MUSIC_BTN, x, y)) { music.toggle(); return; }
     if (inside(WORLDS_BTN, x, y)) { go('worlds'); return; }

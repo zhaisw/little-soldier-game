@@ -482,8 +482,8 @@ function drawHome() {
   ctx.fillStyle = '#8a5a2b'; ctx.fillRect(cx - 16, cy - 2, 32, 24);
   ctx.fillStyle = '#2b1d14'; ctx.fillRect(cx - 5, cy + 8, 10, 14);
 }
-function drawStarCount() {
-  const x = W - 150, y = 8;
+function drawStarCount(right = W - 18) {   // right：右边缘的 x
+  const x = right - 132, y = 8;
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(x, y, 132, 60, 30); ctx.fill();
   starShape(x + 32, y + 30, 22);
   text(String(save.stars), x + 90, y + 32, 32);
@@ -643,7 +643,7 @@ function guard(fn) {
 // tap(x,y)：任何手指按下都触发。down/move/up：只跟第一根手指，直到它松开。
 // 手指滑出画面后坐标会夹在画面边上；被系统打断也会收到 up(x, y, true)
 let pointer = null;
-const isMap = () => !!(scene && scene.menu);   // 标题、世界选择、地图：没有主页按钮
+const isMap = () => !!(scene && scene.menu === true);   // 标题、世界选择、地图：没有主页按钮
 function pos(e) {
   const r = cv.getBoundingClientRect();
   return [clamp((e.clientX - r.left) / r.width * W, 0, W), clamp((e.clientY - r.top) / r.height * H, 0, H)];

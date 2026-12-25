@@ -160,13 +160,13 @@ function buildMenu(first) {
 
 defScene('canteen', {
   enter() {
-    this.menu = buildMenu(!((save.plays || {}).canteen));
-    const n = this.menu.length, sp = Math.min(112, 900 / n);
-    this.dishes = this.menu.map((f, i) => ({ f, x: W / 2 + (i - (n - 1) / 2) * sp, y: 300, bounce: 0 }));
+    this.foods = buildMenu(!((save.plays || {}).canteen));
+    const n = this.foods.length, sp = Math.min(112, 900 / n);
+    this.dishes = this.foods.map((f, i) => ({ f, x: W / 2 + (i - (n - 1) / 2) * sp, y: 300, bounce: 0 }));
     this.open = pickFresh('canteen.open', ['serve', 'recipe', 'dumpling']);   // 开局
     this.wash = pickFresh('canteen.wash', [0, 1, 2]);                        // 洗手动画
     this.toyStyle = pickFresh('canteen.toy', [0, 1, 2]);                     // 玩具干扰动画
-    this.mateDishes = GROUPS.map(gr => pickFresh('canteen.mate.' + gr.g, this.menu.filter(d => d.g === gr.g)));
+    this.mateDishes = GROUPS.map(gr => pickFresh('canteen.mate.' + gr.g, this.foods.filter(d => d.g === gr.g)));
     this.mistakes = 0; this.distracted = 0; this.t = 0; this.flashT = 0; this.prompt = '';
     this.mode = 'wash'; this.rubs = 0; this.bubbles = [];
     this.plate = {}; this.tray = []; this.round = 0; this.rounds = 2; this.thanks = 0; this.flyT = 0;
@@ -176,7 +176,7 @@ defScene('canteen', {
     later(2.5, () => { this.lock = false; });
   },
   speak(s) { this.prompt = s; say(s); },   // 说话会重置 idle()，6 秒没操作时重说 prompt
-  sig() { return [this.open, this.menu.map(d => d.id).sort().join(','), this.wash, this.toyStyle].join('|'); },
+  sig() { return [this.open, this.foods.map(d => d.id).sort().join(','), this.wash, this.toyStyle].join('|'); },
   hint() {
     if (this.mode === 'order') return this.target;
     if (this.mode === 'recipe') return this.recipeList[this.recipeIdx];
@@ -218,14 +218,14 @@ defScene('canteen', {
     const lv = level();
     this.mode = 'order';
     this.count = randi(1, lv <= 1 ? 2 : lv === 2 ? 3 : 4);
-    this.target = pickFresh('canteen.target', this.menu.filter(d => d.g !== 'tang'));
+    this.target = pickFresh('canteen.target', this.foods.filter(d => d.g !== 'tang'));
     this.lock = false;
     this.speak('战友想要' + NUM_ZH[this.count] + this.target.m + this.target.n + '！');
   },
   // 今日菜谱：三张图片按顺序找菜，选中的直接成为盘子里的菜
   startRecipe() {
     const groups = pickFresh('canteen.recipe', GROUPS.map(gr => gr.g), 3);
-    this.recipeList = groups.map(g => pickFresh('canteen.rd.' + g, this.menu.filter(d => d.g === g)));
+    this.recipeList = groups.map(g => pickFresh('canteen.rd.' + g, this.foods.filter(d => d.g === g)));
     this.recipeIdx = 0; this.mode = 'recipe'; this.lock = false;
     this.speak('看今日菜谱，按图片找菜！');
   },
@@ -251,9 +251,9 @@ defScene('canteen', {
 
   // ---------- 画面 ----------
   drawRoom() {
-    ctx.fillStyle = '#f3e3c3'; ctx.fillRect(0, 0, W, 260);
+    ctx.fillStyle = '#f3e3c3'; ctx.fillRect(0, 0, W, 360);
     ctx.fillStyle = '#e8d3a8';
-    for (let x = 0; x < W; x += 48) for (let y = 0; y < 260; y += 48) if ((x + y) / 48 % 2 === 0) ctx.fillRect(x, y, 48, 48);
+    for (let x = 0; x < W; x += 48) for (let y = 0; y < 360; y += 48) if ((x + y) / 48 % 2 === 0) ctx.fillRect(x, y, 48, 48);
     ctx.fillStyle = '#c99a62'; ctx.fillRect(0, 360, W, H - 360);
     ctx.fillStyle = '#b8894f';
     for (let x = 0; x < W; x += 64) ctx.fillRect(x, 360, 3, H - 360);
@@ -373,7 +373,8 @@ defScene('canteen', {
     text('洗手', W / 2, 130, 44, '#fff');
   },
   drawEat() {
-    drawSoldier('me', 200, 380, 6, 0, 1);
+    drawSoldier('me', 200, 360, 6, 0, 1);
+    drawSoldier('mate', 830, 360, 6, 0, -1);
     this.drawTable();
     const px = 480, py = 430;
     this.drawTray(px, py, 440);
@@ -383,16 +384,15 @@ defScene('canteen', {
       if (f && left > 0.05) icon(f.f, px - 150 + i * 100, py + 4, 74 * (0.35 + 0.65 * left));
     });
     // 战友的盘子：每次都不一样
-    drawSoldier('mate', 840, 380, 5, 0, -1);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(830, 445, 70, 44, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
     this.mateDishes.forEach((f, i) => icon(f.f, 800 + (i % 2) * 60, 425 + Math.floor(i / 2) * 40, 36));
     if (this.mode === 'eat') {
       for (let i = 0; i < 10; i++) {
         ctx.fillStyle = i < this.bites ? '#4f9a3a' : 'rgba(255,255,255,0.6)';
-        ctx.beginPath(); ctx.arc(255 + i * 50, 515, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(255 + i * 50, 368, 15, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 2; ctx.stroke();
-        text(String(i + 1), 255 + i * 50, 516, 16, '#2b1d14', 'center', null);
+        text(String(i + 1), 255 + i * 50, 369, 16, '#2b1d14', 'center', null);
       }
       text('点盘子，吃一口', W / 2, 130, 32, '#2b1d14', 'center', null);
       this.toys.forEach(ty => {

@@ -829,7 +829,7 @@ defScene('shoot', {
   // 右侧 4 个小格：打到第几关
   drawProgress() {
     this.modes.forEach((m, i) => {
-      const x = 736 + i * 58, y = 78;
+      const x = 716 + i * 58, y = 78;
       ctx.fillStyle = i === this.round ? '#ffd23f' : i < this.round ? '#8fd05a' : 'rgba(247,230,181,0.75)';
       rr(x, y, 50, 50, 10); ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
