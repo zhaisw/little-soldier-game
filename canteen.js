@@ -1,182 +1,119 @@
 'use strict';
-// 食堂（P2）：每次开饭都不一样。
-// 流程：洗手 → 开局（三选一：给战友打饭 / 按今日菜谱配餐 / 包饺子）→ 自己配一盘 → 坐好吃饭 → 送餐盘。
-// 菜单每次 8 或 9 样（主食、菜、肉蛋豆、水果奶各 2 样，偶尔吃最多 1 样），用 pickFresh 轮换。第一次进入主食里必有饺子。
+// 食堂：每次开饭都不一样。
+// 流程：洗手 → 开局（三选一：给战友打饭 / 按今日菜谱给战友配餐 / 包饺子）→ 自己配一盘 → 坐好吃饭 → 送餐盘。
+// 配餐一次只选一类（主食 → 蔬菜 → 鸡蛋或肉 → 水果或牛奶），每类摆 4 样大图；最后一类总是 3 种水果加 1 杯牛奶。
+// 食物用 food/ 里的立体图片（来源见 food/LICENSE.txt），iPad 和 Windows 上长得一样。
 (() => {
-// 从地图进来先去门口唱歌（singing.js），唱完接着吃饭；singing 还是占位时会自动跳过
-defActivity({
-  id: 'canteen', name: '食堂', icon: 'act.canteen', zone: 'camp', order: 1, roof: '#4a7aa8',
-  scenes: ['singing'], entry: { scene: 'singing', opts: { next: { scene: 'canteen' } } },
-});
+defActivity({ id: 'canteen', name: '食堂', icon: 'act.canteen', zone: 'camp', order: 1, roof: '#4a7aa8' });
 
-// ---------- 像素图标（食物、玩具、食堂小物件）----------
-defIcon('food.rice', [
-  '....WWWW....', '..WWWWWWWW..', '.WWWWWWWWWW.', '.RRRRRRRRRR.', '..RRRRRRRR..', '...RRRRRR...',
-]);
-defIcon('food.dumpling', [
-  '....CCCC....', '..CCCCCCCC..', '.CCHCCHCCHC.', 'CCCCCCCCCCCC', 'CCCCCCCCCCCC', '.CCCCCCCCCC.', '..CCCCCCCC..',
-]);
-defIcon('food.noodle', [
-  '..YYYYYYYY..', '.YYYYYYYYYY.', '.YYTYYYYTYY.', '.YYYYYTYYYY.', 'RRRRRRRRRRRR', '.RRRRRRRRRR.', '..RRRRRRRR..',
-]);
-defIcon('food.bun', [
-  '...WWWWWW...', '..WWWWWWWW..', '.WWWWWRWWWW.', '.WWWWWWWWWW.', '.WWWWWWWWWW.', '..WWWWWWWW..', '...WWWWWW...',
-]);
-defIcon('food.mantou', [
-  '...CCCCCC...', '..CCCCCCCC..', '.CCCCCCCCCC.', '.CCCCCCCCCC.', '.CCCCCCCCCC.', '..CCCCCCCC..', '...CCCCCC...',
-]);
-defIcon('food.huajuan', [
-  '...CCCCCC...', '..CTCCCCTC..', '.CTCTTTTCTC.', '.CTCTCCTCTC.', '.CTCTTTTCTC.', '..CTCCCCTC..', '...CCCCCC...',
-]);
-defIcon('food.porridge', [
-  '.....YY.....', '..WWWWWWWW..', '.WWWWWWWWWW.', '.CCCCCCCCCC.', '..CCCCCCCC..', '...RRRRRR...',
-]);
-defIcon('food.broccoli', [
-  '..GLLG......', '.GLGLLGG....', 'GLGGLGLGG...', '.GGLGGLGG...', '..FFGGFF....', '....FF......',
-]);
-defIcon('food.cucumber', [
-  '.GGGGGGGGGG.', 'GLGGLGGLGLGG', 'GGLGGLGGLGGG', '.GGGGGGGGGG.',
-]);
-defIcon('food.beans', [
-  '.FFFFFFFFFF.', 'FGGGGGGGGGGF', 'FFGGGGGGGGFF', '.FFFFFFFFFF.',
-]);
-defIcon('food.drumstick', [
-  '.........WW.', '....oooo.WW.', '..ooooooo.WW', '.ooooooooo..', 'oooooooooo..', '.ooooooo....',
-]);
-defIcon('food.egg', [
-  '....WWWW....', '...WWWWWW...', '..WWWYYWWW..', '..WWWYYWWW..', '..WWWWWWWW..', '...WWWWWW...',
-]);
-defIcon('food.fish', [
-  '...bbbbb....', '..bbbbbbbb..', '.bbbbbbbbbb.', 'bbWbbbbbbbbB', '.bbbbbbbbbbB', '..bbbbbbbb..',
-]);
-defIcon('food.beef', [
-  '..RRRRRRRR..', '.RRRRMRRRRR.', 'RRMRRRRRRRR.', 'RRRRRRMRRRR.', '.RRRRRRRRRR.', '..RRRRRRRR..',
-]);
-defIcon('food.shrimp', [
-  '.OOOO.......', 'OOOOOO......', 'OWOOOOOO....', '.OOOOOOOOO..', '..OOOOOO....', '....OOOO....',
-]);
-defIcon('food.tofu', [
-  '.CCCCCCCCCC.', 'CCCWCCCCCCCC', 'CCCCCCWCCCCC', 'CWCCCCCCCWCC', '.CCCCCCCCCC.',
-]);
-defIcon('food.apple', [
-  '.....T......', '....GGG.....', '..RRRRRRRR..', '.RRWRRRRRRR.', 'RRRRRRRRRRRR', 'RRRRRRRRRRRR', '.RRRRRRRRRR.', '..RRRRRRRR..',
-]);
-defIcon('food.banana', [
-  '.........YY.', '.......YYYY.', '.....YYYY...', '...YYYYY....', '..YYYYY.....', '.YYYY.......',
-]);
-defIcon('food.orange', [
-  '.....G.......', '...OOOOOO....', '..OOOOOOOO...', '.OOOOOOOOOO..', '.OOOOOOOOOO..', '.OOOOOOOOOO..', '..OOOOOOOO...', '...OOOOOO....',
-]);
-defIcon('food.watermelon', [
-  'GGGGGGGGGGGG', 'GRRRRRRRRRRG', 'GRKRRRRRKRRG', 'GRRRKRRRRRRG', '.GGGGGGGGGG.',
-]);
-defIcon('food.milk', [
-  '..BBBBBBBB..', '..WWWWWWWW..', '..WWWWWWWW..', '..WWWBBWWW..', '..WWWWWWWW..', '..WWWWWWWW..',
-]);
-defIcon('food.yogurt', [
-  'MMMMMMMMMMMM', 'WWWWWWWWWWWW', 'MMMMMMMMMMMM', '.MMMMMMMMMM.', '..MMMMMMMM..',
-]);
-defIcon('food.lollipop', [
-  '...MMMMMM...', '..MMMWMMMM..', '.MMMWMMMMMM.', '.MMMMMMMMMM.', '..MMMMMMMM..', '...MMMMMM...', '.....C.......', '.....C.......',
-]);
-defIcon('food.fries', [
-  '.YY.YYY.YY..', '.YYYYYYYYY..', 'YYYYYYYYYYY.', 'RRRRRRRRRRRR', '.RRRRRRRRRR.', '..RRRRRRRR..',
-]);
-defIcon('food.skin', [
-  '...CCCCCC...', '..CCCCCCCC..', '.CCCCCCCCCC.', '.CCCCCCCCCC.', '.CCCCCCCCCC.', '..CCCCCCCC..', '...CCCCCC...',
-]);
-defIcon('food.filling', [
-  '..MMMMMMMM..', '.MMGMMMMMGM.', 'MMMMMGMMMMMM', '.MMMGMMMMMM.', '..MMMMMMMM..',
-]);
-defIcon('food.pot', [
-  '..DDDDDDDD..', '.DDDDDDDDDD.', 'DDgDDDDDDDDD', 'DDDDDDDDDDDD', 'DDDDDDDDDDDD', '.DDDDDDDDDD.', '..DDDDDDDD..',
-]);
+// ---------- 图片 ----------
+const PICS = {};
+const load = id => {
+  if (PICS[id]) return;
+  const im = PICS[id] = new Image();
+  im.onerror = () => console.warn('canteen: 图片没有加载 ' + id);
+  im.src = 'food/' + id + '.png';
+};
+// 中心对齐，size 是长边。还没加载好时先不画
+function pic(id, x, y, size, { alpha = 1, rot = 0 } = {}) {
+  const im = PICS[id];
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  ctx.save();
+  ctx.globalAlpha *= alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
 defIcon('canteen.leaf', [
   '....LLLL....', '..LLLLLLL...', '.LLLLLLLL...', '.LLLLLLL....', '...LLLF.....', '....FF......',
 ]);
-defIcon('canteen.soap', [
-  'WWWWWWWWWW', 'WbbbbbbbbW', 'WWWWWWWWWW', 'WbbbbbbbbW', 'WWWWWWWWWW',
-]);
-defIcon('toy.ball', [
-  '...RRRRRR...', '..RRWRRRRR..', '.RRWRRRRRRR.', '.RRRRRRRRRR.', '.RRRRRRRRRR.', '..RRRRRRRR..', '...RRRRRR...',
-]);
-defIcon('toy.butterfly', [
-  'PPPP....PPPP', 'PPPPP..PPPPP', 'PPPPKKKKPPPP', 'PPPPPKKPPPPP', 'PPPPKKKKPPPP', 'PPPP.KK.PPPP', 'MMMM....MMMM', 'MMM......MMM',
-]);
-defIcon('toy.bear', [
-  'TT........TT', 'TTTTTTTTTTTT', 'TTTHHHHHHTTT', 'TTHHHHHHHHTT', 'TTTHHHHHHTTT', 'TTTTTTTTTTTT',
-]);
 
 // ---------- 菜单 ----------
-// [id, 名字, 量词, 图标, 自己种的菜（pantry 里的 id）]
+// [id（也是图片名）, 名字, 量词, 自己种的菜（pantry 里的 id）]
 const POOL = {
   zhu: [
-    ['rice', '米饭', '碗', 'food.rice'], ['dumpling', '饺子', '个', 'food.dumpling'],
-    ['noodle', '面条', '碗', 'food.noodle'], ['bun', '包子', '个', 'food.bun'],
-    ['mantou', '馒头', '个', 'food.mantou'], ['huajuan', '花卷', '个', 'food.huajuan'],
-    ['corn', '玉米', '根', 'veg.corn', 'corn'], ['porridge', '粥', '碗', 'food.porridge'],
+    ['rice', '米饭', '碗'], ['dumpling', '饺子', '个'], ['noodle', '面条', '碗'], ['bun', '包子', '个'],
+    ['mantou', '馒头', '个'], ['corn', '玉米', '根', 'corn'], ['sweetpotato', '红薯', '个'], ['bread', '面包', '个'],
   ],
   cai: [
-    ['broccoli', '西兰花', '朵', 'food.broccoli'], ['carrot', '胡萝卜', '根', 'veg.carrot', 'carrot'],
-    ['tomato', '番茄', '个', 'veg.tomato', 'tomato'], ['cabbage', '白菜', '棵', 'veg.cabbage', 'cabbage'],
-    ['potato', '土豆', '个', 'veg.potato', 'potato'], ['pumpkin', '南瓜', '块', 'veg.pumpkin', 'pumpkin'],
-    ['cucumber', '黄瓜', '根', 'food.cucumber'], ['beans', '豆角', '把', 'food.beans'],
+    ['broccoli', '西兰花', '朵'], ['carrot', '胡萝卜', '根', 'carrot'], ['tomato', '番茄', '个', 'tomato'],
+    ['cabbage', '白菜', '棵', 'cabbage'], ['potato', '土豆', '个', 'potato'], ['pumpkin', '南瓜', '个', 'pumpkin'],
+    ['cucumber', '黄瓜', '根'], ['beans', '豌豆', '个'], ['eggplant', '茄子', '个'], ['pepper', '青椒', '个'],
+    ['mushroom', '蘑菇', '个'],
   ],
   rou: [
-    ['drumstick', '鸡腿', '个', 'food.drumstick'], ['egg', '鸡蛋', '个', 'food.egg'],
-    ['fish', '鱼', '条', 'food.fish'], ['beef', '牛肉', '块', 'food.beef'],
-    ['shrimp', '虾', '只', 'food.shrimp'], ['tofu', '豆腐', '块', 'food.tofu'],
+    ['drumstick', '鸡腿', '个'], ['egg', '鸡蛋', '个'], ['fish', '鱼', '条'], ['beef', '牛肉', '块'],
+    ['shrimp', '虾', '只'], ['tofu', '豆腐', '块'],
   ],
   guo: [
-    ['apple', '苹果', '个', 'food.apple'], ['banana', '香蕉', '根', 'food.banana'],
-    ['orange', '橙子', '个', 'food.orange'], ['watermelon', '西瓜', '块', 'food.watermelon'],
-    ['milk', '牛奶', '杯', 'food.milk'], ['yogurt', '酸奶', '杯', 'food.yogurt'],
+    ['apple', '苹果', '个'], ['banana', '香蕉', '根'], ['orange', '橘子', '个'], ['watermelon', '西瓜', '块'],
+    ['grapes', '葡萄', '串'], ['strawberry', '草莓', '个'], ['pear', '梨', '个'], ['peach', '桃子', '个'],
+    ['pineapple', '菠萝', '个'], ['kiwi', '猕猴桃', '个'], ['cherry', '樱桃', '串'],
   ],
-  tang: [['lollipop', '棒棒糖', '个', 'food.lollipop'], ['fries', '薯条', '根', 'food.fries']],
+  nai: [['milk', '牛奶', '杯']],
+  tang: [['lollipop', '棒棒糖', '个'], ['fries', '薯条', '份'], ['donut', '甜甜圈', '个'], ['icecream', '冰淇淋', '个'], ['candy', '糖果', '颗']],
 };
 const GROUPS = [
-  { g: 'zhu', name: '主食', hint: 'food.rice' }, { g: 'cai', name: '蔬菜', hint: 'food.broccoli' },
-  { g: 'rou', name: '鸡蛋或肉', hint: 'food.drumstick' }, { g: 'guo', name: '水果或牛奶', hint: 'food.apple' },
+  { g: 'zhu', name: '主食', ask: '先选主食，选一个！', hint: 'rice' },
+  { g: 'cai', name: '蔬菜', ask: '再选一样蔬菜！', hint: 'broccoli' },
+  { g: 'rou', name: '鸡蛋或肉', ask: '选一样鸡蛋或肉！', hint: 'drumstick' },
+  { g: 'guo', name: '水果或牛奶', ask: '最后选水果或牛奶！', hint: 'apple' },
 ];
-const dish = (g, [id, n, m, f, grow]) => ({ id, n, m, f, g, grow: grow || null });
-const DUMP = dish('zhu', POOL.zhu[1]);
-const TOY_KINDS = ['toy.ball', 'toy.butterfly', 'toy.bear'];
+const dish = (g, [id, n, m, grow]) => ({ id, n, m, g, grow: grow || null });
+const FOOD = {};
+for (const g in POOL) FOOD[g] = POOL[g].map(a => dish(g === 'nai' ? 'guo' : g, a));
+const DUMP = FOOD.zhu.find(d => d.id === 'dumpling'), MILK = FOOD.nai[0];
+// 三种玩具干扰：滚过桌面、飞来、探头
+const TOYS = [['ball', 'car'], ['butterfly'], ['bear', 'robot', 'tv']];
+window.addEventListener('load', () => {
+  [...Object.values(FOOD).flat().map(d => d.id), ...TOYS.flat(), 'hands', 'soap', 'skin', 'filling', 'stew'].forEach(load);
+});
+// 手上的泥点（相对小手图片中心）：[x, y, 半径]
+const DIRT = [[-62, 34, 13], [58, 24, 12], [-46, 8, 9], [72, 48, 10], [-74, 58, 9], [44, 52, 8]];
+const cnt = n => n === 2 ? '两' : NUM_ZH[n];   // 量词前面说“两”
 const box = (x, y, cx, cy, w, h) => Math.abs(x - cx) < w / 2 && Math.abs(y - cy) < h / 2;
 
-// 每次开饭的菜单：主食、蔬菜、肉蛋豆、水果奶各 2 样；偶尔有 1 样零食
+// 打饭窗口的菜单：主食、蔬菜、肉蛋豆各 2 样，水果 1 样，再加牛奶或另一种水果
 function buildMenu(first) {
-  const zhuPool = POOL.zhu.map(a => dish('zhu', a));
-  // 第一次进入：主食里必有饺子
   const zhu = first
-    ? [DUMP, ...pickFresh('canteen.zhu', zhuPool.filter(d => d.id !== 'dumpling'), 1)]
-    : pickFresh('canteen.zhu', zhuPool, 2);
-  const cai = pickFresh('canteen.cai', POOL.cai.map(a => dish('cai', a)), 2);
-  const rou = pickFresh('canteen.rou', POOL.rou.map(a => dish('rou', a)), 2);
-  const guo = pickFresh('canteen.guo', POOL.guo.map(a => dish('guo', a)), 2);
-  const extra = pickFresh('canteen.occ', ['no', 'no', 'yes']) === 'yes'
-    ? [dish('tang', pickFresh('canteen.tang', POOL.tang, 1)[0])] : [];
-  return shuffle([...zhu, ...cai, ...rou, ...guo, ...extra]);
+    ? [DUMP, ...pickFresh('canteen.zhu', FOOD.zhu.filter(d => d !== DUMP), 1)]   // 第一次进入必有饺子
+    : pickFresh('canteen.zhu', FOOD.zhu, 2);
+  const guo = pickFresh('canteen.guo', FOOD.guo, 2);
+  if (Math.random() < 0.5) guo[1] = MILK;
+  return shuffle([...zhu, ...pickFresh('canteen.cai', FOOD.cai, 2), ...pickFresh('canteen.rou', FOOD.rou, 2), ...guo]);
+}
+// 自己配餐时一类里的 4 样
+function buildChoices(g, first) {
+  if (g === 'guo') return shuffle([...pickFresh('canteen.my.guo', FOOD.guo, 3, 1), MILK]);
+  const got = pickFresh('canteen.my.' + g, FOOD[g], 4, 1);
+  const must = g === 'zhu' && first ? DUMP
+    : shuffle(FOOD[g].filter(d => d.grow && pantry.count(d.grow) > 0))[0];   // 自己种的菜一定端上来
+  if (must && !got.includes(must)) got[randi(0, 3)] = must;
+  return got;
 }
 
 defScene('canteen', {
   enter() {
-    this.foods = buildMenu(!((save.plays || {}).canteen));
+    this.first = !((save.plays || {}).canteen);
+    this.foods = buildMenu(this.first);
     const n = this.foods.length, sp = Math.min(112, 900 / n);
     this.dishes = this.foods.map((f, i) => ({ f, x: W / 2 + (i - (n - 1) / 2) * sp, y: 300, bounce: 0 }));
     this.open = pickFresh('canteen.open', ['serve', 'recipe', 'dumpling']);   // 开局
-    this.wash = pickFresh('canteen.wash', [0, 1, 2]);                        // 洗手动画
-    this.toyStyle = pickFresh('canteen.toy', [0, 1, 2]);                     // 玩具干扰动画
+    this.toyStyle = pickFresh('canteen.toy', [0, 1, 2]);                      // 玩具干扰
+    this.treatAt = pickFresh('canteen.treat', ['zhu', 'cai', 'rou', 'no']);   // 哪一类旁边混进一样零食
     this.mateDishes = GROUPS.map(gr => pickFresh('canteen.mate.' + gr.g, this.foods.filter(d => d.g === gr.g)));
+    this.cards = []; this.step = null; this.cardT = 0; this.fly = null; this.soapT = 0;
     this.mistakes = 0; this.distracted = 0; this.t = 0; this.flashT = 0; this.prompt = '';
     this.mode = 'wash'; this.rubs = 0; this.bubbles = [];
     this.plate = {}; this.tray = []; this.round = 0; this.rounds = 2; this.thanks = 0; this.flyT = 0;
     this.toys = []; this.toyClock = 2; this.bites = 0; this.shelf = []; this.made = 0; this.dStep = 'skin';
     this.lock = true;
-    this.speak('开饭前先洗手！点小手搓泡泡！');
+    this.speak('开饭前先洗手，点小手！');
     later(2.5, () => { this.lock = false; });
   },
   speak(s) { this.prompt = s; say(s); },   // 说话会重置 idle()，6 秒没操作时重说 prompt
-  sig() { return [this.open, this.foods.map(d => d.id).sort().join(','), this.wash, this.toyStyle].join('|'); },
+  sig() { return [this.open, this.foods.map(d => d.id).sort().join(','), this.toyStyle, this.treatAt].join('|'); },
   hint() {
     if (this.mode === 'order') return this.target;
     if (this.mode === 'recipe') return this.recipeList[this.recipeIdx];
@@ -187,6 +124,10 @@ defScene('canteen', {
     this.dishes.forEach(d => d.bounce = Math.max(0, d.bounce - dt * 4));
     this.flashT = Math.max(0, this.flashT - dt);
     if (this.mode === 'deliver') this.flyT = Math.min(1, this.flyT + dt * 1.5);
+    this.soapT = Math.max(0, this.soapT - dt * 2.5);
+    this.cardT = Math.min(1, this.cardT + dt * 2.5);
+    this.cards.forEach(c => c.bounce = Math.max(0, c.bounce - dt * 4));
+    if (this.fly) { this.fly.t += dt * 2; if (this.fly.t >= 1) { this.plate[this.fly.f.g] = this.fly.f; this.fly = null; } }
     this.bubbles.forEach(b => { b.y -= 30 * dt; b.life -= dt; });
     this.bubbles = this.bubbles.filter(b => b.life > 0);
     if (!this.lock && this.prompt && idle() > 6) { this.speak(this.prompt); this.flashT = 1.5; }
@@ -197,12 +138,11 @@ defScene('canteen', {
       this.toys = this.toys.filter(ty => ty.life > 0);
     }
   },
-  // 三种玩具干扰：小球滚过桌面、蝴蝶飞来、小熊探头
   newToy() {
-    const s = this.toyStyle;
-    if (s === 0) return { kind: 'toy.ball', x: -60, y: 372, vx: 200, life: 5 };
-    if (s === 1) return { kind: 'toy.butterfly', x: rand(160, 800), y: 190, life: 3.5 };
-    return { kind: 'toy.bear', x: rand(160, 800), y: 330, life: 2.5 };
+    const s = this.toyStyle, id = TOYS[s][randi(0, TOYS[s].length - 1)];
+    if (s === 0) return { s, id, x: 1020, y: 372, vx: -200, life: 5.6 };   // 小汽车的图片车头朝左
+    if (s === 1) return { s, id, x: rand(160, 800), y: 190, life: 3.5 };
+    return { s, id, x: rand(160, 800), y: 330, life: 2.5 };
   },
 
   // ---------- 开局 ----------
@@ -218,16 +158,16 @@ defScene('canteen', {
     const lv = level();
     this.mode = 'order';
     this.count = randi(1, lv <= 1 ? 2 : lv === 2 ? 3 : 4);
-    this.target = pickFresh('canteen.target', this.foods.filter(d => d.g !== 'tang'));
+    this.target = pickFresh('canteen.target', this.foods);
     this.lock = false;
-    this.speak('战友想要' + NUM_ZH[this.count] + this.target.m + this.target.n + '！');
+    this.speak('战友想要' + cnt(this.count) + this.target.m + this.target.n + '！');
   },
-  // 今日菜谱：三张图片按顺序找菜，选中的直接成为盘子里的菜
+  // 今日菜谱：照着三张图片按顺序找菜，配好端给战友
   startRecipe() {
     const groups = pickFresh('canteen.recipe', GROUPS.map(gr => gr.g), 3);
     this.recipeList = groups.map(g => pickFresh('canteen.rd.' + g, this.foods.filter(d => d.g === g)));
-    this.recipeIdx = 0; this.mode = 'recipe'; this.lock = false;
-    this.speak('看今日菜谱，按图片找菜！');
+    this.recipeIdx = 0; this.tray = []; this.thanks = 0; this.count = 3; this.mode = 'recipe'; this.lock = false;
+    this.speak('照着菜谱，帮战友找菜！');
   },
   // 包饺子：面皮 → 馅 → 捏合，包 N 个下锅，当作主食
   startDough() {
@@ -235,9 +175,24 @@ defScene('canteen', {
     this.mode = 'dough'; this.lock = false;
     this.speak('今天包饺子！先拿一张面皮！');
   },
+  // 自己配一盘：一次只选一类
   startPlate() {
-    this.mode = 'mine'; this.lock = false;
-    this.speak('自己配一盘，每样选一个！');
+    this.mode = 'mine';
+    say('现在给自己配一盘饭！', { then: () => this.nextStep() });
+  },
+  nextStep() {
+    const gr = this.step = GROUPS.find(gr => !this.plate[gr.g]);
+    if (!gr) {
+      this.cards = [];
+      say('营养搭配真棒！长得壮壮的！', { then: () => this.startEat() });
+      return;
+    }
+    const list = buildChoices(gr.g, this.first);
+    if (this.treatAt === gr.g) list.splice(randi(0, 4), 0, pickFresh('canteen.tang', FOOD.tang));
+    const sp = list.length > 4 ? 184 : 228;
+    this.cards = list.map((f, i) => ({ f, x: W / 2 + (i - (list.length - 1) / 2) * sp, y: 208, w: sp - 14, h: 188, bounce: 0 }));
+    this.cardT = 0; this.lock = false;
+    this.speak(gr.ask);
   },
   startEat() {
     this.mode = 'eat'; this.bites = 0; this.toys = []; this.distracted = 0; this.lock = false; this.toyClock = 2;
@@ -268,13 +223,16 @@ defScene('canteen', {
     if (!showDishes) return;
     this.dishes.forEach(d => {
       const by = d.y - d.bounce * 14, hot = this.flashT > 0 && this.hint() === d.f;
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(d.x, by + 22, 44, 16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
-      icon(d.f.f, d.x, by - 6, 74);
+      this.drawDish(d.x, by + 24, 48, 17);
+      pic(d.f.id, d.x, by - 8, 82);
       if (d.f.grow && pantry.count(d.f.grow) > 0) icon('canteen.leaf', d.x + 32, by - 36, 30);   // 自己种的
       if (hot) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; rr(d.x - 46, by - 46, 92, 96, 16); ctx.stroke(); }
       text(d.f.n, d.x, by + 52, 18, '#fff');
     });
+  },
+  drawDish(x, y, rx, ry) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
   },
   drawTray(tx, ty, w) {
     ctx.fillStyle = '#9aa7b0'; rr(tx - w / 2, ty - 40, w, 90, 14); ctx.fill();
@@ -291,85 +249,107 @@ defScene('canteen', {
     if (this.mode === 'dough') {
       this.drawCounter(false); this.drawDough(); drawStarCount(); return;
     }
+    if (this.mode === 'mine') { this.drawMine(); drawStarCount(); return; }
     this.drawCounter();
     ctx.fillStyle = '#6b4a2b'; rr(60, 455, 340, 30, 8); ctx.fill();
     ctx.fillRect(80, 485, 14, 50); ctx.fillRect(366, 485, 14, 50);
     if (this.mode === 'order' || this.mode === 'deliver' || this.mode === 'recipe') {
-      drawSoldier('mate', 120, 470, 4, 0, 1);
-      ctx.fillStyle = '#fff'; rr(30, 370, 230, 76, 16); ctx.fill();
+      drawSoldier('mate', 58, 455, 5, 0, 1);
+      ctx.fillStyle = '#fff'; rr(110, 370, 230, 76, 16); ctx.fill();
       ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
-      if (this.mode === 'order' || this.mode === 'deliver') {
-        text(String(this.count), 70, 408, 50, '#e8322b');
-        icon(this.target.f, 150, 408, 56);
-        text(this.target.m, 220, 408, 26, '#2b1d14', 'center', null);
-        if (this.thanks > 0) text('谢谢！', 140, 345, 28, '#e8322b');
+      if (this.thanks > 0) text('谢谢！', 60, 352, 28, '#e8322b');
+      if (this.open === 'recipe') {
+        this.recipeList.forEach((f, i) => {
+          const x = 154 + i * 72, on = i === this.recipeIdx;
+          if (on) { ctx.fillStyle = '#ffe27a'; rr(x - 34, 374, 68, 68, 12); ctx.fill(); }
+          pic(f.id, x, 408, 58, { alpha: i < this.recipeIdx ? 0.35 : 1 });
+          if (i < this.recipeIdx) text('✓', x, 408, 40, '#4f9a3a', 'center', '#fff');
+        });
       } else {
-        const want = this.recipeList[this.recipeIdx];
-        if (want) icon(want.f, 146, 408, 64);
-        else text('好了！', 146, 408, 36, '#4f9a3a');
+        text(String(this.count), 150, 408, 50, '#e8322b');
+        pic(this.target.id, 230, 408, 64);
+        text(this.target.m, 300, 408, 26, '#2b1d14', 'center', null);
       }
       let trayX = 640, trayY = 450;
-      if (this.mode === 'deliver') { trayX += (260 - 640) * this.flyT; trayY += (440 - 450) * this.flyT; }
+      if (this.mode === 'deliver') { trayX += (260 - 640) * this.flyT; trayY += (462 - 450) * this.flyT; }
       this.drawTray(trayX, trayY, 340);
-      this.tray.forEach((f, i) => icon(f.f, trayX - 130 + i * 64, trayY + 4, 52));
-      if (this.mode === 'order') text(this.tray.length + ' / ' + this.count, 860, 454, 34, '#fff');
-    }
-    if (this.mode === 'mine') {
-      drawSoldier('me', 120, 470, 4, 0, 1);
-      const px = 620, py = 450;
-      ctx.fillStyle = '#fff'; rr(px - 250, py - 70, 500, 140, 30); ctx.fill();
-      ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 4; ctx.stroke();
-      GROUPS.forEach((gr, i) => {
-        const cx = px - 187 + i * 125;
-        ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 3;
-        if (i > 0) { ctx.beginPath(); ctx.moveTo(cx - 62, py - 60); ctx.lineTo(cx - 62, py + 60); ctx.stroke(); }
-        const got = this.plate[gr.g];
-        if (got) icon(got.f, cx, py - 6, 70);
-        else icon(gr.hint, cx, py - 6, 56, { alpha: 0.25 });
-        text(gr.name, cx, py + 46, 17, got ? '#4f9a3a' : '#999', 'center', null);
-      });
+      this.tray.forEach((f, i) => pic(f.id, trayX - 130 + i * 68, trayY + 2, 64));
+      if (this.mode !== 'deliver') text(this.tray.length + ' / ' + this.count, 860, 454, 34, '#fff');
     }
     drawStarCount();
   },
+  slotX(g) { return 312 + GROUPS.findIndex(gr => gr.g === g) * 142; },
+  drawMine() {
+    drawSoldier('me', 120, 440, 5, 0, 1);
+    // 一类 4 样大图
+    const pop = 1 - Math.pow(1 - this.cardT, 3);
+    this.cards.forEach((c, i) => {
+      const y = c.y - c.bounce * 12 - (1 - pop) * (60 + i * 30), hot = this.flashT > 0 && c.f.g !== 'tang';
+      ctx.save(); ctx.globalAlpha = pop;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; rr(c.x - c.w / 2, y - c.h / 2 + 6, c.w, c.h, 22); ctx.fill();
+      ctx.fillStyle = '#fff6da'; rr(c.x - c.w / 2, y - c.h / 2, c.w, c.h, 22); ctx.fill();
+      ctx.lineWidth = hot ? 8 : 5; ctx.strokeStyle = hot ? '#ffb400' : '#8a5a2b'; ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(c.x, y + 36, c.w * 0.43, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d9c39a'; ctx.stroke();
+      pic(c.f.id, c.x, y - 18, 128);
+      if (c.f.grow && pantry.count(c.f.grow) > 0) icon('canteen.leaf', c.x + c.w / 2 - 26, y - c.h / 2 + 26, 40);   // 自己种的
+      text(c.f.n, c.x, y + 76, 24, '#2b1d14', 'center', null);
+      ctx.restore();
+    });
+    // 四格餐盘：正在选的一格亮起来
+    ctx.fillStyle = '#dfe6ea'; rr(232, 330, 586, 134, 26); ctx.fill();
+    ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 4; ctx.stroke();
+    GROUPS.forEach(gr => {
+      const x = this.slotX(gr.g), got = this.plate[gr.g], on = this.step === gr && !got && !this.fly;
+      ctx.fillStyle = on ? '#fff3b0' : '#fff'; rr(x - 66, 340, 132, 114, 18); ctx.fill();
+      ctx.lineWidth = on ? 6 : 2; ctx.strokeStyle = on ? '#ffb400' : '#aab7bf'; ctx.stroke();
+      if (got) pic(got.id, x, 386, 82);
+      else pic(gr.hint, x, 386, on ? 70 + Math.sin(this.t * 5) * 5 : 62, { alpha: 0.25 });
+      text(gr.name, x, 440, 18, got ? '#4f9a3a' : '#7a6a58', 'center', null);
+    });
+    if (this.fly) {
+      const f = this.fly, p = f.t * f.t * (3 - 2 * f.t);
+      pic(f.f.id, f.x + (this.slotX(f.f.g) - f.x) * p, 190 + 196 * p - Math.sin(p * Math.PI) * 50, 128 - 46 * p);
+    }
+  },
   drawDough() {
     this.drawTable();
-    icon('food.skin', 200, 386, 120); text('面皮', 200, 452, 20, '#fff');
-    icon('food.filling', 700, 386, 120); text('馅', 700, 452, 20, '#fff');
-    if (this.dStep === 'fill' || this.dStep === 'pinch') icon('food.skin', 460, 380, 140);
-    if (this.dStep === 'pinch') icon('food.filling', 460, 370, 64);
+    pic('skin', 206, 392, 118, { alpha: 0.95 }); pic('skin', 200, 382, 118); text('面皮', 200, 452, 20, '#fff');
+    this.drawDish(700, 404, 78, 28); pic('filling', 700, 384, 118); text('馅', 700, 452, 20, '#fff');
+    if (this.dStep === 'fill' || this.dStep === 'pinch') pic('skin', 460, 380, 150);
+    if (this.dStep === 'pinch') pic('filling', 460, 374, 76);
     if (this.made >= this.need && this.lock) {     // 下锅
-      icon('food.pot', 480, 386, 180);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let i = 0; i < 3; i++) ctx.fillRect(420 + i * 60, 330 - ((this.t * 60 + i * 30) % 60), 10, 10);
+      pic('stew', 460, 400, 210);
+      this.shelf.forEach((d, i) => pic('dumpling', 460 + (i - (this.shelf.length - 1) / 2) * 44, 372 + Math.sin(this.t * 6 + i * 2) * 5, 58));
+      return;
     }
-    this.shelf.forEach((s, i) => icon('food.dumpling', 300 + i * 100, 214, 64));
+    this.shelf.forEach((s, i) => pic('dumpling', W / 2 + (i - (this.need - 1) / 2) * 120, 220, 92));
     text('包好 ' + this.made + ' / ' + this.need, 480, 150, 30, '#ffd23f');
   },
   drawWash() {
     // sink
     ctx.fillStyle = '#cfd8dc'; rr(280, 300, 400, 120, 20); ctx.fill();
     ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = '#90a4ae'; ctx.fillRect(470, 180, 20, 90); ctx.fillRect(470, 180, 80, 20);
-    const v = this.wash;
-    if (v === 1) {   // 水龙头
-      ctx.fillStyle = '#8fd3ff';
-      for (let i = 0; i < 6; i++) ctx.fillRect(536, 205 + ((this.t * 200 + i * 20) % 100), 8, 12);
-    } else if (v === 2) {   // 肥皂
-      icon('canteen.soap', 360, 260 + Math.sin(this.t * 6) * 6, 90, { rot: Math.sin(this.t * 4) * 0.2 });
-    }   // v === 0：泡泡（气泡在 bubbles 里画）
-    // hands
-    const wob = Math.sin(this.t * 14) * (this.rubs > 0 ? 8 : 2);
-    [[440 + wob, 290], [500 - wob, 290]].forEach(([x, y]) => {
-      ctx.fillStyle = '#f4c79a'; rr(x, y, 80, 48, 22); ctx.fill();
-      ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#90a4ae'; ctx.fillRect(470, 164, 20, 110); ctx.fillRect(470, 164, 92, 20); ctx.fillRect(542, 164, 20, 34);
+    // 小手和手上的泥点：搓一下少一块；肥皂跟着搓过来
+    const wob = this.rubs > 0 && this.rubs < 6 ? Math.sin(this.t * 20) * 6 : 0;
+    pic('hands', 480 + wob, 290, 210);
+    ctx.fillStyle = 'rgba(105,66,34,0.75)';
+    DIRT.slice(this.rubs).forEach(([dx, dy, r]) => {
+      ctx.beginPath(); ctx.ellipse(480 + wob + dx, 290 + dy, r, r * 0.75, dx, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.fillStyle = 'rgba(143,211,255,0.85)';
+    for (let i = 0; i < 9; i++) { const d = (this.t * 200 + i * 20) % 180; ctx.fillRect(544 + (i % 2) * 8, 200 + d, 8, 14); }
+    const k = Math.sin(this.soapT * Math.PI);
+    pic('soap', 330 + k * 130, 262 + k * 40, 92, { rot: Math.sin(this.soapT * 12) * 0.25 });
     this.bubbles.forEach(b => {
       ctx.globalAlpha = clamp(b.life, 0, 1);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(200,235,255,0.6)';
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.globalAlpha = 1;
     });
-    for (let i = 0; i < 6; i++) starShape(330 + i * 60, 470, 20, i < this.rubs ? '#8fd3ff' : '#ddd', '#2b1d14');
+    for (let i = 0; i < 6; i++) starShape(330 + i * 60, 444, 20, i < this.rubs ? '#8fd3ff' : '#ddd', '#2b1d14');
     text('洗手', W / 2, 130, 44, '#fff');
   },
   drawEat() {
@@ -381,12 +361,12 @@ defScene('canteen', {
     const left = this.mode === 'clean' ? 0 : 1 - this.bites / 10;
     GROUPS.forEach((gr, i) => {
       const f = this.plate[gr.g];
-      if (f && left > 0.05) icon(f.f, px - 150 + i * 100, py + 4, 74 * (0.35 + 0.65 * left));
+      if (f && left > 0.05) pic(f.id, px - 156 + i * 104, py + 4, 88 * (0.35 + 0.65 * left));
     });
     // 战友的盘子：每次都不一样
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(830, 445, 70, 44, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 3; ctx.stroke();
-    this.mateDishes.forEach((f, i) => icon(f.f, 800 + (i % 2) * 60, 425 + Math.floor(i / 2) * 40, 36));
+    this.mateDishes.forEach((f, i) => pic(f.id, 802 + (i % 2) * 56, 426 + Math.floor(i / 2) * 38, 46));
     if (this.mode === 'eat') {
       for (let i = 0; i < 10; i++) {
         ctx.fillStyle = i < this.bites ? '#4f9a3a' : 'rgba(255,255,255,0.6)';
@@ -396,10 +376,10 @@ defScene('canteen', {
       }
       text('点盘子，吃一口', W / 2, 130, 32, '#2b1d14', 'center', null);
       this.toys.forEach(ty => {
-        const bob = ty.kind === 'toy.butterfly' ? Math.sin(ty.ph * 5) * 30 : 0;
-        const grow = ty.kind === 'toy.bear' ? Math.min(1, (3 - ty.life) * 2) : 1;
+        const bob = ty.s === 1 ? Math.sin(ty.ph * 5) * 30 : 0;
+        const grow = ty.s === 2 ? Math.min(1, (2.6 - ty.life) * 3) : 1;
         ctx.globalAlpha = clamp(ty.life, 0, 1);
-        icon(ty.kind, ty.x, ty.y + bob, 90 * grow);
+        pic(ty.id, ty.x, ty.y + bob, 96 * grow, { rot: ty.id === 'ball' ? -ty.ph * 5 : 0 });
         ctx.globalAlpha = 1;
       });
     }
@@ -420,8 +400,7 @@ defScene('canteen', {
     if (this.mode === 'eat') return { x: 480, y: 440 };
     if (this.mode === 'clean') return { x: 820, y: 190 };
     if (this.mode === 'dough') return this.dStep === 'skin' ? { x: 200, y: 386 } : this.dStep === 'fill' ? { x: 700, y: 386 } : { x: 460, y: 380 };
-    const want = this.mode === 'mine' ? this.dishes.find(d => d.f.g !== 'tang' && !this.plate[d.f.g])
-      : this.dishes.find(d => d.f === this.hint());
+    const want = this.mode === 'mine' ? this.cards.find(c => c.f.g !== 'tang') : this.dishes.find(d => d.f === this.hint());
     return want ? { x: want.x, y: want.y } : null;
   },
   tap(x, y) {
@@ -430,20 +409,20 @@ defScene('canteen', {
     if (this.mode === 'eat') return this.tapEat(x, y);
     if (this.mode === 'clean') return this.tapClean(x, y);
     if (this.mode === 'dough') return this.tapDough(x, y);
+    if (this.mode === 'mine') return this.tapMine(this.cards.find(c => box(x, y, c.x, c.y, c.w, c.h)));
     const d = this.dishes.find(d => Math.abs(d.x - x) < 52 && Math.abs(d.y - y) < 60);
     if (!d) return;
     d.bounce = 1;
     if (this.mode === 'order') return this.tapOrder(d);
     if (this.mode === 'recipe') return this.tapRecipe(d);
-    if (this.mode === 'mine') return this.tapMine(d);
   },
   tapWash() {
-    this.rubs++; sfx.pop();
+    this.rubs++; this.soapT = 1; sfx.pop();
     for (let i = 0; i < 5; i++) this.bubbles.push({ x: 480 + rand(-80, 80), y: 300 + rand(-40, 20), r: rand(8, 20), life: rand(1, 2) });
     say(NUM_ZH[this.rubs]);
     if (this.rubs >= 6) {
       this.lock = true;
-      later(0.8, () => say('小手洗干净了！'));
+      later(0.8, () => { say('小手洗干净了！'); starBurst(480, 280); });
       later(2.4, () => say('战友们饿了，帮他们做饭吧！'));
       later(5, () => this.startOpen());
     }
@@ -453,24 +432,21 @@ defScene('canteen', {
     const grown = this.useGrown(d.f);
     this.tray.push(d.f); sfx.pop();
     say(grown ? '这是你种的' + d.f.n + '！' : NUM_ZH[this.tray.length]);
-    if (this.tray.length >= this.count) {
-      this.lock = true;
-      later(0.9, () => { say('够了！送给战友！'); this.mode = 'deliver'; this.flyT = 0; });
-      later(2.2, () => { this.thanks = 1; sfx.win(); burst(140, 400, ['#ff7aa8', '#ffd23f'], 16); });
-      later(3.6, () => this.nextOrder());
-    }
+    if (this.tray.length >= this.count) this.deliver('够了！送给战友！', () => this.nextOrder());
   },
   tapRecipe(d) {
-    const want = this.recipeList[this.recipeIdx];
-    if (d.f !== want) { this.mistakes++; sfx.wrong(); say('看菜谱，找这个图片的菜！'); return; }
-    if (this.useGrown(d.f)) say('这是你种的' + d.f.n + '！');
-    this.plate[d.f.g] = d.f; this.recipeIdx++; sfx.pop();
-    if (this.recipeIdx >= this.recipeList.length) {
-      this.lock = true;
-      later(1, () => { say('菜谱配好啦！'); this.startPlate(); });
-      return;
-    }
-    say(NUM_ZH[this.recipeIdx] + '！还有' + (this.recipeList.length - this.recipeIdx) + '样');
+    if (d.f !== this.hint()) { this.mistakes++; sfx.wrong(); say('看菜谱，找这个图片的菜！'); return; }
+    const grown = this.useGrown(d.f);
+    this.tray.push(d.f); this.recipeIdx++; sfx.pop();
+    const left = this.count - this.recipeIdx;
+    if (!left) { this.deliver('配好了！送给战友！', () => this.startPlate()); return; }
+    say(grown ? '这是你种的' + d.f.n + '！' : d.f.n + '！还有' + cnt(left) + '样');
+  },
+  deliver(words, next) {
+    this.lock = true;
+    later(0.9, () => { say(words); this.mode = 'deliver'; this.flyT = 0; });
+    later(2.2, () => { this.thanks = 1; sfx.win(); burst(140, 400, ['#ff7aa8', '#ffd23f'], 16); });
+    later(3.6, next);
   },
   tapDough(x, y) {
     if (this.dStep === 'skin' && box(x, y, 200, 386, 130, 140)) {
@@ -482,22 +458,19 @@ defScene('canteen', {
       if (this.made >= this.need) {
         this.lock = true; this.speak('下锅煮，马上就好！');
         later(3.2, () => { this.plate.zhu = DUMP; this.startPlate(); });
-      } else { say(NUM_ZH[this.made] + '个饺子！再拿一张面皮！'); }
+      } else { say(cnt(this.made) + '个饺子！再拿一张面皮！'); }
     }
   },
-  tapMine(d) {
-    if (d.f.g === 'tang') { sfx.wrong(); say('糖吃多了牙疼，选健康的吧！'); return; }
-    if (this.plate[d.f.g]) { sfx.wrong(); say('这一类已经选过啦，换一样吧！'); return; }
-    const grown = this.useGrown(d.f);
-    this.plate[d.f.g] = d.f; sfx.pop();
-    const missing = GROUPS.filter(gr => !this.plate[gr.g]);
-    if (grown) say('这是你种的' + d.f.n + '！');
-    else if (missing.length) say(d.f.n + '！还差' + missing[0].name + '哦');
-    if (!missing.length) {
-      this.lock = true;
-      say('营养搭配真棒！长得壮壮的！');
-      later(3.5, () => this.startEat());
-    }
+  tapMine(c) {
+    if (!c) return;
+    c.bounce = 1;
+    if (c.f.g === 'tang') { sfx.wrong(); say('这是零食，选健康的吧！'); return; }
+    this.lock = true; sfx.pop();
+    const grown = this.useGrown(c.f);
+    this.fly = { f: c.f, x: c.x, t: 0 };
+    this.cards = this.cards.filter(o => o !== c);
+    say(grown ? '这是你种的' + c.f.n + '！' : c.f.n + '！');
+    later(1.3, () => this.nextStep());
   },
   tapEat(x, y) {
     const toy = this.toys.find(ty => Math.hypot(ty.x - x, ty.y - y) < 60);
