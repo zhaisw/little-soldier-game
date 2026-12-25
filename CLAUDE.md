@@ -19,6 +19,7 @@
 - 每个场景至少有前、中、后三层，加两处小动态（云、旗、草、鸟、水波）。
 
 **代码**
+- 场景对象上这些名字有特殊含义，不要拿来存数据：`menu`（只有标题、地图这类没有主页按钮的画面写 `true`）`stub enter update draw exit tap down move up auto sig`。
 - 每个文件整体包在 `(() => { 'use strict'; ... })();` 里。经典 script 共享顶层作用域，两个文件都写 `const SONGS` 会让后一个文件整个加载失败。
 - 只改自己名下的文件。占位文件整个重写即可，但保留里面的 `defActivity` 行（id、zone、order 不变）。游戏名用 `GAME_NAME`，不要写死。需要改 core 时，在 PR 里写明，由整合任务处理，不要自己改。
 - 不改 index.html：地基任务已把所有文件的 script 标签和占位场景放好。

@@ -7,19 +7,9 @@ defActivity({ id: 'medals', name: '光荣榜', icon: 'act.medals', zone: 'camp',
 
 // 齿轮图标（家长设置入口）
 defIcon('ui.gear', [
-  '.....KKKK.....',
-  '..K.KKCCKK.K..',
-  '.KKKCCCCCCKKK.',
-  'KKCCCKKKKCCCKK',
-  'KCCKKCCCCKKCCK',
-  'KCKKCCCCCCKKCK',
-  'KCKKCCCCCCKKCK',
-  'KCCKKCCCCKKCCK',
-  'KKCCCKKKKCCCKK',
-  '.KKKCCCCCCKKK.',
-  '..K.KKCCKK.K..',
-  '.....KKKK.....',
-], { C: '#f7e6b5' });
+  '.....gggg.....', '.gg..gwwg..gg.', '.gwggwwwwggwg.', '..gwwwwwwwwg..', '..gwwgggwwwg..', 'ggwwg...gwwwgg', 'gwwwg...gwwwwg',
+  'gwwwg...gwwwwg', 'ggwwg...gwwwgg', '..gwwgggwwwg..', '..gwwwwwwwwg..', '.gwggwwwwggwg.', '.gg..gwwg..gg.', '.....gggg.....',
+]);
 
 const MEDAL = [
   { c: '#cfcfcf', s: '#999', name: '' }, { c: '#cd7f32', s: '#8a5222', name: '铜' },
@@ -64,20 +54,20 @@ const SONG_SHOW = 10;
 const UP_COLORS = ['#ffd23f', '#e8322b', '#4f9a3a', '#f7e6b5', '#3f8fd6'];
 
 defScene('medals', {
-  t: 0, p: 0, pages: [], up: null,
+  t: 0, p: 0, pages: [], rankUp: null,
   enter() {
-    this.t = 0; this.p = 0; this.up = null;
+    this.t = 0; this.p = 0; this.rankUp = null;
     this.pages = buildPages();
     const cur = rankOf(save.stars);
     const seen = save.medals && typeof save.medals.rank === 'number' ? save.medals.rank : cur;
-    if (cur > seen) this.up = { t: 0, beat: -1, rank: RANKS[cur].name };
+    if (cur > seen) this.rankUp = { t: 0, beat: -1, rank: RANKS[cur].name };
     save.medals = Object.assign({}, save.medals, { rank: cur }); persist();
-    if (this.up) say('升级啦！你现在是' + RANKS[cur].name + '！');
+    if (this.rankUp) say('升级啦！你现在是' + RANKS[cur].name + '！');
     else say('这是你的光荣榜！你有' + save.stars + '颗星星，' + goldCount() + '块金牌！你是' + RANKS[cur].name + '！');
   },
   update(dt) {
     this.t += dt;
-    const u = this.up; if (!u) return;
+    const u = this.rankUp; if (!u) return;
     u.t += dt;
     const beat = Math.floor(u.t / 0.5);
     if (beat > u.beat && u.t < 4) {   // 每半秒放一次彩带
@@ -86,7 +76,7 @@ defScene('medals', {
       starBurst(W / 2 + rand(-260, 260), rand(120, 300));
       if (beat % 2 === 0) sfx.win();
     }
-    if (u.t >= 4) this.up = null;
+    if (u.t >= 4) this.rankUp = null;
   },
   draw() {
     ctx.fillStyle = '#7a1d12'; ctx.fillRect(0, 0, W, H);
@@ -113,8 +103,8 @@ defScene('medals', {
     if (p.kind === 'stickers') this.drawStickers();
     else this.drawZone(p.zone);
 
-    if (this.up) {
-      const u = this.up, k = Math.min(1, u.t * 4), wv = 540 * k;
+    if (this.rankUp) {
+      const u = this.rankUp, k = Math.min(1, u.t * 4), wv = 540 * k;
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(W / 2 - wv / 2, 262, wv, 130, 24); ctx.fill();
       ctx.fillStyle = '#ffd23f'; rr(W / 2 - wv / 2, 256, wv, 130, 24); ctx.fill();
       ctx.lineWidth = 5; ctx.strokeStyle = '#2b1d14'; ctx.stroke();
@@ -306,7 +296,7 @@ const canvasPos = e => {
 };
 cv.addEventListener('pointerdown', e => {
   const name = currentScene(), s = scenes[name];
-  if (!s || name === 'parent' || !(s.menu || name === 'medals')) return;
+  if (!s || name === 'parent' || !(s.menu === true || name === 'medals')) return;
   const [x, y] = canvasPos(e);
   if (hit(GEAR, x, y)) hold = { id: e.pointerId, t: 0, x, y, scene: name };
 }, { passive: true });
