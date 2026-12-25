@@ -817,7 +817,7 @@ defScene('launch', {
   },
   // 天空和发射场。火箭升多高，地面就往下退多少
   scenery(astroY) {
-    const a = this.alt, dy = this.fly, k = clamp((a - 0.12) * 1.6, 0, 1), day = this.time.sky.map(rgb), high = [[31, 63, 138], [90, 130, 200]], space = [[11, 15, 38], [31, 40, 80]];
+    const a = this.alt, dy = this.fly, k = clamp((a - 0.12) * 1.6, 0, 1), day = this.time.sky.map(rgb), high = this.time.id === 'night' ? day : [[31, 63, 138], [90, 130, 200]], space = [[11, 15, 38], [31, 40, 80]];
     // 先变深蓝，再变黑
     const tint = j => (k < 0.5 ? mix(day[j], high[j], k * 2) : mix(high[j], space[j], k * 2 - 1)), top = tint(0), low = tint(1);
     for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgb(${mix(top, low, i / 8).map(Math.round)})`; ctx.fillRect(-6, i * 60, W + 12, 61); }
