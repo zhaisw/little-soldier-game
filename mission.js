@@ -1,25 +1,14 @@
 'use strict';
-// 作战任务: rescue a teammate. swim -> climb by numbers -> search numbered bushes
-// (cartoon enemies pop out, tap them and they turn into stars) -> helicopter home.
+// 作战任务：游泳过河，攀岩（climb.js），到数字草丛找战友，直升机接回。
+(() => {
+defActivity({ id: 'mission', name: '作战任务', icon: 'act.mission', zone: 'field', order: 7, roof: '#4f6b3a' });
 
-function helicopter(x, y, t) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = '#4f6b3a';
-  ctx.beginPath(); ctx.ellipse(0, 0, 90, 42, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(60, -14, 120, 20);
-  ctx.fillRect(168, -40, 14, 40);
-  ctx.fillStyle = '#9fd8ff'; ctx.beginPath(); ctx.ellipse(-45, -8, 32, 22, 0, 0, Math.PI * 2); ctx.fill();
-  starShape(20, 0, 16, '#e8322b', null);
-  ctx.fillStyle = '#333'; ctx.fillRect(-4, -60, 8, 20);
-  const r = Math.abs(Math.cos(t * 30)) * 130;
-  ctx.fillRect(-r, -62, r * 2, 6);
-  ctx.fillRect(-60, 42, 120, 6); ctx.fillRect(-40, 34, 6, 10); ctx.fillRect(34, 34, 6, 10);
-  ctx.restore();
-}
-
-scenes.mission = {
-  enter() {
-    this.t = 0; this.mistakes = 0; this.stage = 'brief'; this.lock = true;
+defScene('mission', {
+  enter(opts) {
+    this.t = 0;
+    // 攀岩（climb.js）爬完后回到这里继续搜索
+    if (opts.stage === 'search') { this.mistakes = ((opts.prev && opts.prev.mistakes) || 0); this.startSearch(); return; }
+    this.mistakes = 0; this.stage = 'brief'; this.lock = true;
     say('紧急任务！一位战友在山上等我们去救他！先游过小河！');
     later(4, () => this.startSwim());
   },
@@ -27,18 +16,6 @@ scenes.mission = {
   startSwim() {
     this.stage = 'swim'; this.x = 110; this.v = 0; this.lock = false; this.fish = Array.from({ length: 4 }, () => ({ x: rand(150, 800), y: rand(400, 510), d: Math.random() < 0.5 ? 1 : -1 }));
     say('点屏幕划水，游到对岸！');
-  },
-  // ---------- climb ----------
-  startClimb() {
-    this.stage = 'climb'; this.level = 0; this.lock = false;
-    this.rows = Array.from({ length: 6 }, (_, i) => {
-      const n = i + 1;
-      let other = randi(1, 9); while (other === n) other = randi(1, 9);
-      const leftIsRight = Math.random() < 0.5;
-      return { y: 455 - i * 66, holds: [{ x: 400, n: leftIsRight ? n : other }, { x: 560, n: leftIsRight ? other : n }] };
-    });
-    this.cx = 480; this.cy = 520; this.tx = 480; this.ty = 520;
-    say('爬悬崖！按顺序找数字，先找一！');
   },
   // ---------- search ----------
   startSearch() {
@@ -59,7 +36,7 @@ scenes.mission = {
   startFly() {
     this.stage = 'fly'; this.heliY = -100; this.flyT = 0; this.lock = true;
     say('直升机来接我们了！');
-    later(5.5, () => showResult('救援成功！你是英雄！', this.mistakes <= 2 ? 3 : this.mistakes <= 5 ? 2 : 1, 'mission'));
+    later(5.5, () => done({ title: '救援成功！你是英雄！', stars: this.mistakes <= 2 ? 3 : this.mistakes <= 5 ? 2 : 1 }));
   },
 
   update(dt) {
@@ -71,11 +48,8 @@ scenes.mission = {
       if (this.x >= 830 && !this.lock) {
         this.lock = true; sfx.win();
         say('游过来了！真勇敢！');
-        later(2.5, () => this.startClimb());
+        later(2.5, () => go('climb', { inMission: true, next: { scene: 'mission', opts: { stage: 'search' } } }));
       }
-    } else if (this.stage === 'climb') {
-      this.cx += (this.tx - this.cx) * Math.min(1, dt * 8);
-      this.cy += (this.ty - this.cy) * Math.min(1, dt * 8);
     } else if (this.stage === 'search') {
       this.bushes.forEach(b => b.shake = Math.max(0, b.shake - dt * 3));
       if (this.enemy) this.enemy.x += Math.sin(this.t * 3) * 60 * dt;
@@ -88,7 +62,6 @@ scenes.mission = {
 
   draw() {
     if (this.stage === 'brief' || this.stage === 'swim') this.drawSwim();
-    else if (this.stage === 'climb') this.drawClimb();
     else this.drawSearch();
   },
   drawSwim() {
@@ -116,22 +89,6 @@ scenes.mission = {
       ctx.fillStyle = '#ffd23f'; rr(264, 34, Math.max(20, 432 * clamp((x - 110) / 720, 0, 1)), 20, 10); ctx.fill();
       text('点屏幕划水', W / 2, 100, 34, '#fff');
     }
-  },
-  drawClimb() {
-    sky('#ffcf8a', '#ffe9c2');
-    ctx.fillStyle = '#9c6b3f'; ctx.fillRect(300, 60, 360, 480);
-    ctx.fillStyle = '#87592f';
-    for (let i = 0; i < 40; i++) ctx.fillRect(300 + (i * 97) % 340, 60 + (i * 53) % 460, 20, 12);
-    ctx.fillStyle = '#7cbf4a'; ctx.fillRect(290, 40, 380, 24);
-    ctx.fillStyle = '#7cbf4a'; ctx.fillRect(0, 500, W, 40);
-    this.rows.forEach((r, i) => r.holds.forEach(h => {
-      const done = i < this.level;
-      ctx.fillStyle = done ? '#bbb' : '#d9d9d9'; ctx.beginPath(); ctx.ellipse(h.x, r.y, 44, 26, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#2b1d14'; ctx.stroke();
-      text(String(h.n), h.x, r.y + 2, 34, i === this.level ? '#e8322b' : '#555', 'center', null);
-    }));
-    drawSoldier('me', this.cx, this.cy, 4, Math.floor(this.cy / 20), 1);
-    if (this.level < 6) text('找 ' + (this.level + 1), 140, 120, 56, '#e8322b');
   },
   drawSearch() {
     sky('#9fd8ff', '#e0f4ff');
@@ -171,27 +128,19 @@ scenes.mission = {
     }
   },
 
+  auto() {
+    if (this.lock) return null;
+    if (this.stage === 'swim') return { x: 480, y: 420 };
+    if (this.stage !== 'search') return null;
+    if (this.enemy) return { x: this.enemy.x, y: this.enemy.y - 40 };
+    const b = this.bushes.find(b => b.n === this.plan[this.step].n);
+    return { x: b.x, y: b.y - 20 };
+  },
   tap(x, y) {
     if (this.lock) return;
     if (this.stage === 'swim') {
       this.v = Math.min(260, this.v + 55); tone(300, 0.08, 'sine', 0.06, 150);
       burst(this.x - 30, 360, ['#fff', '#9fd8ff'], 5, 120);
-      return;
-    }
-    if (this.stage === 'climb') {
-      const r = this.rows[this.level];
-      const h = r.holds.find(h => Math.hypot(h.x - x, r.y - y) < 60);
-      if (!h) {
-        const other = this.rows.findIndex(rw => rw.holds.some(hh => Math.hypot(hh.x - x, rw.y - y) < 60));
-        if (other >= 0) say('先找数字' + NUM_ZH[this.level + 1]);
-        return;
-      }
-      if (h.n !== this.level + 1) { this.mistakes++; sfx.wrong(); say('这是' + NUM_ZH[h.n] + '，找' + NUM_ZH[this.level + 1]); return; }
-      this.tx = h.x; this.ty = r.y + 30; sfx.jump(); this.level++;
-      if (this.level >= 6) {
-        this.lock = true; say('六！爬到山顶了！');
-        later(2, () => this.startSearch());
-      } else say(NUM_ZH[this.level] + '！');
       return;
     }
     if (this.stage === 'search') {
@@ -228,4 +177,5 @@ scenes.mission = {
       }
     }
   },
-};
+});
+})();
