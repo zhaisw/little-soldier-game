@@ -34,17 +34,17 @@ defIcon('launch.boots', [
   'DDDDDDDDDDDDDD',
 ]);
 defIcon('launch.gloves', [
-  '..W.W....W.W..',
+  '.WgWg....gWgW.',
+  '.WgWg....gWgW.',
+  '.WWWw....wWWW.',
+  '.WWWwW..WwWWW.',
   '.WWWWW..WWWWW.',
-  '.WWWWW..WWWWW.',
-  '.WWWWWWWWWWWW.',
-  'WWWWWw..wWWWWW',
-  'WWWWWw..wWWWWW',
   '.WWWWw..wWWWW.',
   '.WWWw....wWWW.',
+  '.DDDD....DDDD.',
   '.BBBB....BBBB.',
   '.BBBB....BBBB.',
-  '.wwww....wwww.',
+  '.WWWw....wWWW.',
 ]);
 defIcon('launch.helmet', [
   '....WWWWWW....',
@@ -86,16 +86,16 @@ defIcon('launch.umbrella', [
   '...TTTT.......',
 ]);
 defIcon('launch.slippers', [
-  '..LLLL..LLLL..',
-  '.LLLLLLLLLLLL.',
-  '.LYYLLGLYYLLG.',
-  '.LYYLLGLYYLLG.',
-  '.LLLLLGLLLLLG.',
-  '.LL..LGLL..LG.',
-  '.GG..GGGG..GG.',
-  '.GGGGGGGGGGGG.',
-  '.GGGGG..GGGGG.',
-  '..GGG....GGG..',
+  '..MMM....MMM..',
+  '.MMMMM..MMMMM.',
+  '.MMWMM..MMWMM.',
+  '.MWMWM..MWMWM.',
+  '.WMMMW..WMMMW.',
+  '.WMMMW..WMMMW.',
+  '.MMMMM..MMMMM.',
+  '.MMMMM..MMMMM.',
+  '.MMMMM..MMMMM.',
+  '..MMM....MMM..',
 ]);
 // 六次分离：每张图都是“这一步会发生什么”
 defIcon('launch.tower', [
@@ -732,7 +732,7 @@ defScene('launch', {
   up_fly(dt) {
     if (this.on.has('stage2')) this.fire = Math.min(1, this.fire + dt * 0.6);
     this.fly += clamp((this.pt - 1.6) * 90, 0, 420) * dt;
-    this.alt += (Math.min(1, this.fly / 900 * 0.2 + this.stage * 0.17) - this.alt) * dt * 0.8;
+    this.alt += (Math.min(1, Math.min(1, this.fly / 900) * 0.15 + this.stage * 0.17) - this.alt) * dt * 0.8;
     this.ry += (this.restY() - this.ry) * Math.min(1, dt * 1.8);
     if (this.fire) { this.snd.set(clamp(1 - this.alt * 0.75, 0.2, 1)); this.shake = Math.max(this.shake, 0.25 + 0.5 * Math.max(0, 1 - this.fly / 700)); }
     if (this.fly < 260 && this.smoke.length < 40) [-1, 1].forEach(d => this.smoke.push({ x: RX + d * rand(0, 30), y: rand(-10, 22), vx: d * rand(60, 200), s: rand(10, 22), life: rand(0.8, 1.6) }));
@@ -817,8 +817,10 @@ defScene('launch', {
   },
   // 天空和发射场。火箭升多高，地面就往下退多少
   scenery(astroY) {
-    const a = this.alt, dy = this.fly, k = clamp(a * 1.5, 0, 1), day = this.time.sky.map(rgb), space = [[11, 15, 38], [31, 40, 80]];
-    for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgb(${mix(mix(day[0], day[1], i / 8), mix(space[0], space[1], i / 8), k).map(Math.round)})`; ctx.fillRect(-6, i * 60, W + 12, 61); }
+    const a = this.alt, dy = this.fly, k = clamp((a - 0.12) * 1.6, 0, 1), day = this.time.sky.map(rgb), high = [[31, 63, 138], [90, 130, 200]], space = [[11, 15, 38], [31, 40, 80]];
+    // 先变深蓝，再变黑
+    const tint = j => (k < 0.5 ? mix(day[j], high[j], k * 2) : mix(high[j], space[j], k * 2 - 1)), top = tint(0), low = tint(1);
+    for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgb(${mix(top, low, i / 8).map(Math.round)})`; ctx.fillRect(-6, i * 60, W + 12, 61); }
     drawStars(0, Math.max(this.time.stars * (1 - k), k), dy * 0.12);
     ctx.globalAlpha = 1 - k;
     if (k < 1) {
@@ -826,8 +828,8 @@ defScene('launch', {
       [[80, 170, 0.6, 0.5], [540, 40, 0.5, 0.8], [420, -260, 0.9, 1], [20, -420, 1.1, 1.1], [500, -700, 0.8, 1.2]].forEach(([x, y, s, p]) => cloud(x + Math.sin(this.t * 0.2 + y) * 24, y + dy * p, s));
     }
     ctx.globalAlpha = 1;
-    if (this.phase === 'fly' && a > 0.45) {   // 地球的弧线
-      const y = H + 960 - (a - 0.45) * 250;
+    if (this.phase === 'fly' && a > 0.6) {   // 地球的弧线
+      const y = H + 960 - (a - 0.6) * 343;
       disc(310, y, 908, '#8fd3ff'); disc(310, y, 900, '#3d7ad6');
     }
     if (dy > 560) return;
@@ -893,7 +895,7 @@ defScene('launch', {
       if (b.off) return;
       box(b.x, b.y, b.w, b.h, 18, '#3d7ad6', 5);
       if (b.n === this.n && this.hinting()) glow(b.x, b.y, b.w, b.h, this.t, 18);
-      text(b.label, b.x + b.w / 2, b.y + b.h / 2 + 3, b.label.length > 3 ? 27 : b.label.length > 2 ? 36 : 52);
+      text(b.label, b.x + b.w / 2, b.y + b.h / 2 + 3, b.label.length > 3 ? 32 : b.label.length > 2 ? 36 : 52);
     });
   },
   dr_ignite() {
