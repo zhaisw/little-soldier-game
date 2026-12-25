@@ -2,6 +2,12 @@
 // 食堂: good habits at mealtime.
 // 1) wash hands  2) bring food to teammates (counting)  3) build a balanced plate
 // 4) eat with focus (ignore toys)  5) return the tray.
+(() => {
+// 从地图进来先去门口唱歌（singing.js），唱完接着吃饭；singing 还是占位时会自动跳过
+defActivity({
+  id: 'canteen', name: '食堂', icon: 'act.canteen', zone: 'camp', order: 1, roof: '#4a7aa8',
+  scenes: ['singing'], entry: { scene: 'singing', opts: { next: { scene: 'canteen' } } },
+});
 
 const FOODS = [
   { e: '🍚', n: '米饭', m: '碗', g: 'zhu' }, { e: '🥟', n: '饺子', m: '个', g: 'zhu' },
@@ -16,7 +22,7 @@ const GROUPS = [
 ];
 const TOYS = ['🚗', '⚽', '🦋', '📺', '🧸', '🤖'];
 
-scenes.canteen = {
+defScene('canteen', {
   enter() {
     this.dishes = FOODS.map((f, i) => ({ f, x: 62 + i * 104, y: 300, bounce: 0 }));
     this.round = 0; this.total = 3; this.mistakes = 0; this.tray = []; this.t = 0;
@@ -187,6 +193,15 @@ scenes.canteen = {
   },
 
   // ---------- input ----------
+  auto() {
+    if (this.lock) return null;
+    if (this.mode === 'wash') return { x: 480, y: 300 };
+    if (this.mode === 'eat') return { x: 480, y: 440 };
+    if (this.mode === 'clean') return { x: 820, y: 190 };
+    const d = this.mode === 'order' ? this.dishes.find(d => d.f === this.target)
+      : this.dishes.find(d => d.f.g !== 'tang' && !this.plate[d.f.g]);
+    return d ? { x: d.x, y: d.y } : null;
+  },
   tap(x, y) {
     if (this.lock) return;
     if (this.mode === 'wash') {
@@ -208,7 +223,7 @@ scenes.canteen = {
         say('把餐盘送回去，真是好习惯！');
         burst(820, 190, ['#ffd23f', '#fff'], 20);
         const stars = this.mistakes + this.distracted <= 1 ? 3 : this.mistakes + this.distracted <= 4 ? 2 : 1;
-        later(2.4, () => showResult('吃饱啦！好习惯！', stars, 'canteen'));
+        later(2.4, () => done({ title: '吃饱啦！好习惯！', stars }));
       } else say('把餐盘送到右边的窗口哦');
       return;
     }
@@ -260,4 +275,5 @@ scenes.canteen = {
       }
     }
   },
-};
+});
+})();
